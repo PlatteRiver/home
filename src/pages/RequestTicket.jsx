@@ -273,6 +273,7 @@ const RequestTicket = () => {
                 <div className="mb-6">
                   {label('company', 'Company', false)}
                   <input type="text" id="company" name="company" autoComplete="organization" value={formData.company} onChange={handleInputChange} className={inputClass('company')} placeholder="Company" />
+                  <p className="mt-1 text-xs text-gray-500">Use your usual company name so the request lands on your client board.</p>
                 </div>
 
                 <fieldset className="mb-6">
