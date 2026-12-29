@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
@@ -7,13 +7,26 @@ const SITE_URL = 'https://www.platte-river.com'
 const API_URL = import.meta.env.VITE_TICKETS_API || 'https://app.platte-river.com/api/public/tickets'
 const TICKETS_EMAIL = 'requests@platte-river.com'
 
-const REQUEST_TYPES = [
+const PUBLIC_REQUEST_TYPES = [
   'New map',
   'Data update',
   'Spatial analysis',
   'Data cleanup',
   'Web map / dashboard support',
   'Other',
+]
+const QUAISE_REQUEST_TYPES = [
+  'Esri account setup',
+  'New PDF map or exhibit',
+  'Data Update',
+  'Help Finding Data',
+  'Spatial Analysis',
+  'Esri web map, dashboard, or app',
+  'Field Data Collection',
+  'Site Navigation Setup',
+  'Drone Imagery',
+  'Training or New-Hire Walkthrough',
+  'General Question',
 ]
 const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent']
 const MAX_FILES = 5
@@ -36,6 +49,33 @@ const EMPTY = {
   details: '',
 }
 
+const FORMS = {
+  public: {
+    path: '/request',
+    client: '',
+    showCompany: true,
+    allowOther: true,
+    requestTypes: PUBLIC_REQUEST_TYPES,
+    title: 'Submit a GIS Request | Platte River Analytics',
+    description: 'Submit a GIS request to Platte River Analytics: new maps, data updates, spatial analysis, data cleanup, and web map or dashboard support.',
+    heading: 'Submit a GIS Request',
+    intro: 'Tell us what you need and we\'ll confirm by email. Prefer email? Send it to',
+    noIndex: false,
+  },
+  quaise: {
+    path: '/quaise',
+    client: 'quaise',
+    showCompany: false,
+    allowOther: false,
+    requestTypes: QUAISE_REQUEST_TYPES,
+    title: 'Quaise Energy GIS Request | Platte River Analytics',
+    description: 'Submit a GIS request for Quaise Energy to the Platte River Analytics team.',
+    heading: 'Quaise Energy GIS Request',
+    intro: 'Tell us what you need and we\'ll confirm by email. Prefer email? Send it to',
+    noIndex: true,
+  },
+}
+
 function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
@@ -49,12 +89,12 @@ function fileProblem(file) {
   return ''
 }
 
-function validate(data) {
+function validate(data, allowOther) {
   const errors = {}
   if (!data.name.trim()) errors.name = 'Name is required'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email.trim())) errors.email = 'Valid email is required'
   if (!data.requestType) errors.requestType = 'Choose a request type'
-  if (data.requestType === 'Other' && !data.otherDetail.trim()) errors.otherDetail = 'Describe the request'
+  if (allowOther && data.requestType === 'Other' && !data.otherDetail.trim()) errors.otherDetail = 'Describe the request'
   if (!data.priority) errors.priority = 'Choose a priority'
   return errors
 }
@@ -68,7 +108,8 @@ async function readError(res, fallback) {
   }
 }
 
-const RequestTicket = () => {
+const RequestTicket = ({ variant = 'public' }) => {
+  const formConfig = FORMS[variant] ?? FORMS.public
   const [formData, setFormData] = useState(EMPTY)
   const [files, setFiles] = useState([])
   const [fileError, setFileError] = useState('')
@@ -82,16 +123,26 @@ const RequestTicket = () => {
   const fileInputRef = useRef(null)
   const firstFocusRef = useRef(null)
 
+  useEffect(() => {
+    if (!formConfig.noIndex) return undefined
+    const robots = document.querySelector('meta[name="robots"]:not([data-rh])')
+    const previous = robots?.getAttribute('content') ?? ''
+    robots?.setAttribute('content', 'noindex, nofollow')
+    return () => {
+      if (robots && previous) robots.setAttribute('content', previous)
+    }
+  }, [formConfig.noIndex])
+
   const handleInputChange = (e) => {
     const { name, value } = e.target
     const next = { ...formData, [name]: name === 'details' ? value.slice(0, DETAILS_MAX) : value }
     setFormData(next)
-    if (formTouched[name]) setFormErrors(validate(next))
+    if (formTouched[name]) setFormErrors(validate(next, formConfig.allowOther))
   }
 
   const handleBlur = (e) => {
     setFormTouched((prev) => ({ ...prev, [e.target.name]: true }))
-    setFormErrors(validate(formData))
+    setFormErrors(validate(formData, formConfig.allowOther))
   }
 
   const addFiles = (list) => {
@@ -148,7 +199,7 @@ const RequestTicket = () => {
       return
     }
 
-    const errors = validate(formData)
+    const errors = validate(formData, formConfig.allowOther)
     setFormErrors(errors)
     setFormTouched(Object.keys(EMPTY).reduce((acc, k) => ({ ...acc, [k]: true }), {}))
     if (Object.keys(errors).length > 0) return
@@ -158,10 +209,23 @@ const RequestTicket = () => {
     try {
       const uploadId = await uploadFiles()
       setProgress('Submitting request...')
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        requestType: formData.requestType,
+        otherDetail: formConfig.allowOther ? formData.otherDetail : '',
+        dueDate: formData.dueDate,
+        priority: formData.priority,
+        details: formData.details,
+        uploadId,
+        website,
+      }
+      if (formConfig.showCompany) payload.company = formData.company
+      if (formConfig.client) payload.client = formConfig.client
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, uploadId, website }),
+        body: JSON.stringify(payload),
       })
       if (!res.ok) throw new Error(await readError(res, 'Could not submit your request'))
       const body = await res.json()
@@ -198,12 +262,13 @@ const RequestTicket = () => {
   return (
     <div className="min-h-screen bg-white">
       <Helmet>
-        <title>Submit a GIS Request | Platte River Analytics</title>
-        <meta name="description" content="Submit a GIS request to Platte River Analytics: new maps, data updates, spatial analysis, data cleanup, and web map or dashboard support." />
-        <link rel="canonical" href={SITE_URL + '/request'} />
-        <meta property="og:title" content="Submit a GIS Request | Platte River Analytics" />
-        <meta property="og:url" content={SITE_URL + '/request'} />
-        <meta property="og:description" content="Send a GIS request to the Platte River Analytics team. We'll confirm by email and follow up." />
+        <title>{formConfig.title}</title>
+        <meta name="description" content={formConfig.description} />
+        {formConfig.noIndex && <meta name="robots" content="noindex, nofollow" />}
+        <link rel="canonical" href={SITE_URL + formConfig.path} />
+        <meta property="og:title" content={formConfig.title} />
+        <meta property="og:url" content={SITE_URL + formConfig.path} />
+        <meta property="og:description" content={formConfig.description} />
       </Helmet>
       <Navbar />
       <main>
@@ -212,9 +277,9 @@ const RequestTicket = () => {
             <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 25% 25%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(255,255,255,0.1) 0%, transparent 50%)' }}></div>
           </div>
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-5">Submit a GIS Request</h1>
+            <h1 className="text-4xl md:text-5xl font-bold mb-5">{formConfig.heading}</h1>
             <p className="text-xl text-white/90 leading-relaxed">
-              Tell us what you need and we'll confirm by email. Prefer email? Send it to{' '}
+              {formConfig.intro}{' '}
               <a href={`mailto:${TICKETS_EMAIL}`} className="underline font-semibold hover:text-white">{TICKETS_EMAIL}</a>.
             </p>
           </div>
@@ -270,18 +335,20 @@ const RequestTicket = () => {
                   </div>
                 </div>
 
-                <div className="mb-6">
-                  {label('company', 'Company', false)}
-                  <input type="text" id="company" name="company" autoComplete="organization" value={formData.company} onChange={handleInputChange} className={inputClass('company')} placeholder="Company" />
-                  <p className="mt-1 text-xs text-gray-500">Use your usual company name so the request lands on your client board.</p>
-                </div>
+                {formConfig.showCompany && (
+                  <div className="mb-6">
+                    {label('company', 'Company', false)}
+                    <input type="text" id="company" name="company" autoComplete="organization" value={formData.company} onChange={handleInputChange} className={inputClass('company')} placeholder="Company" />
+                    <p className="mt-1 text-xs text-gray-500">Use your usual company name so the request lands on your client board.</p>
+                  </div>
+                )}
 
                 <fieldset className="mb-6">
                   <legend className="block text-sm font-semibold text-[#203b54] mb-2">
                     Request type <span className="text-red-500">*</span>
                   </legend>
                   <div className="grid sm:grid-cols-2 gap-2">
-                    {REQUEST_TYPES.map((type) => (
+                    {formConfig.requestTypes.map((type) => (
                       <label
                         key={type}
                         className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
@@ -306,7 +373,7 @@ const RequestTicket = () => {
                   {fieldError('requestType')}
                 </fieldset>
 
-                {formData.requestType === 'Other' && (
+                {formConfig.allowOther && formData.requestType === 'Other' && (
                   <div className="mb-6">
                     {label('otherDetail', 'Describe the request', true)}
                     <input type="text" id="otherDetail" name="otherDetail" maxLength={200} value={formData.otherDetail} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('otherDetail')} placeholder="What kind of help do you need?" />
@@ -424,5 +491,7 @@ const RequestTicket = () => {
     </div>
   )
 }
+
+export const QuaiseRequest = () => <RequestTicket variant="quaise" />
 
 export default RequestTicket
