@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
@@ -557,7 +558,7 @@ const RequestTicket = ({ variant = 'public' }) => {
         </main>
         <footer className="border-t border-[#e4eaee] bg-white">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-[#6b7c89] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>GIS support provided by Platte River Analytics</p>
+            <Link to="/" className="text-[#10202c] hover:underline underline-offset-4">GIS support provided by Platte River Analytics</Link>
             <a href={`mailto:${TICKETS_EMAIL}`} className="text-[#10202c] hover:underline underline-offset-4">{TICKETS_EMAIL}</a>
           </div>
         </footer>
