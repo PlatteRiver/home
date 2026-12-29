@@ -131,6 +131,8 @@ const RequestTicket = ({ variant = 'public' }) => {
   const [reference, setReference] = useState('')
   const fileInputRef = useRef(null)
   const firstFocusRef = useRef(null)
+  const formAlertRef = useRef(null)
+  const [formAlert, setFormAlert] = useState('')
 
   useEffect(() => {
     if (!formConfig.noIndex) return undefined
@@ -199,6 +201,19 @@ const RequestTicket = ({ variant = 'public' }) => {
     e.preventDefault()
     const form = e.target
     const website = (form.elements['website'] && form.elements['website'].value) || ''
+
+    const errors = validate(formData, formConfig.allowOther)
+    setFormErrors(errors)
+    setFormTouched(Object.keys(EMPTY).reduce((acc, k) => ({ ...acc, [k]: true }), {}))
+    if (Object.keys(errors).length > 0) {
+      setFormAlert('Complete the required fields before submitting.')
+      requestAnimationFrame(() => {
+        formAlertRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      })
+      return
+    }
+    setFormAlert('')
+
     if (website.trim() !== '') {
       setReference('received')
       return
@@ -207,11 +222,6 @@ const RequestTicket = ({ variant = 'public' }) => {
       setReference('received')
       return
     }
-
-    const errors = validate(formData, formConfig.allowOther)
-    setFormErrors(errors)
-    setFormTouched(Object.keys(EMPTY).reduce((acc, k) => ({ ...acc, [k]: true }), {}))
-    if (Object.keys(errors).length > 0) return
 
     setIsSubmitting(true)
     setSubmitError('')
@@ -326,12 +336,12 @@ const RequestTicket = ({ variant = 'public' }) => {
                 <div className="grid md:grid-cols-2 gap-6 mb-6">
                   <div>
                     {label('name', 'Name', true)}
-                    <input type="text" id="name" name="name" autoComplete="name" value={formData.name} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('name')} placeholder="Your name" />
+                    <input type="text" id="name" name="name" autoComplete="name" required value={formData.name} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('name')} placeholder="Your name" aria-invalid={Boolean(formErrors.name && formTouched.name)} />
                     {fieldError('name')}
                   </div>
                   <div>
                     {label('email', 'Email', true)}
-                    <input type="email" id="email" name="email" autoComplete="email" value={formData.email} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('email')} placeholder="you@company.com" />
+                    <input type="email" id="email" name="email" autoComplete="email" required value={formData.email} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('email')} placeholder="you@company.com" aria-invalid={Boolean(formErrors.email && formTouched.email)} />
                     {fieldError('email')}
                   </div>
                 </div>
@@ -364,6 +374,7 @@ const RequestTicket = ({ variant = 'public' }) => {
                           type="radio"
                           name="requestType"
                           value={type}
+                          required
                           checked={formData.requestType === type}
                           onChange={(e) => {
                             handleInputChange(e)
@@ -396,7 +407,7 @@ const RequestTicket = ({ variant = 'public' }) => {
                   </div>
                   <div>
                     {label('priority', 'Priority', true)}
-                    <select id="priority" name="priority" value={formData.priority} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('priority')}>
+                    <select id="priority" name="priority" required value={formData.priority} onChange={handleInputChange} onBlur={handleBlur} className={inputClass('priority')} aria-invalid={Boolean(formErrors.priority && formTouched.priority)}>
                       <option value="">Select a priority...</option>
                       {PRIORITIES.map((p) => (
                         <option key={p} value={p}>{p}</option>
@@ -474,6 +485,13 @@ const RequestTicket = ({ variant = 'public' }) => {
                     </ul>
                   )}
                 </div>
+
+                {formAlert && (
+                  <div ref={formAlertRef} role="alert" className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                    <i className="fas fa-exclamation-triangle mr-2"></i>
+                    {formAlert}
+                  </div>
+                )}
 
                 <button
                   type="submit"
