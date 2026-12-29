@@ -59,10 +59,12 @@ const FORMS = {
     title: 'Submit a GIS Request | Platte River Analytics',
     description: 'Submit a GIS request to Platte River Analytics: new maps, data updates, spatial analysis, data cleanup, and web map or dashboard support.',
     heading: 'Submit a GIS Request',
-    intro: 'Tell us what you need and we\'ll confirm by email. Prefer email? Send it to',
+    intro: 'Tell us what you need and we\'ll confirm by email.',
     noIndex: false,
     logo: '',
     logoAlt: '',
+    premium: false,
+    eyebrow: '',
   },
   quaise: {
     path: '/quaise',
@@ -70,13 +72,15 @@ const FORMS = {
     showCompany: false,
     allowOther: false,
     requestTypes: QUAISE_REQUEST_TYPES,
-    title: 'Quaise Energy GIS Request | Platte River Analytics',
+    title: 'GIS Request | Quaise Energy',
     description: 'Submit a GIS request for Quaise Energy to the Platte River Analytics team.',
-    heading: 'Quaise Energy GIS Request',
-    intro: 'Tell us what you need and we\'ll confirm by email. Prefer email? Send it to',
+    heading: 'GIS Request',
+    intro: 'Share the details below. We will confirm receipt by email.',
     noIndex: true,
     logo: '/clients/quaise-logo-white.svg',
     logoAlt: 'Quaise Energy',
+    premium: true,
+    eyebrow: 'Client support',
   },
 }
 
@@ -114,6 +118,7 @@ async function readError(res, fallback) {
 
 const RequestTicket = ({ variant = 'public' }) => {
   const formConfig = FORMS[variant] ?? FORMS.public
+  const premium = Boolean(formConfig.premium)
   const [formData, setFormData] = useState(EMPTY)
   const [files, setFiles] = useState([])
   const [fileError, setFileError] = useState('')
@@ -246,11 +251,17 @@ const RequestTicket = ({ variant = 'public' }) => {
   }
 
   const inputClass = (name) =>
-    `w-full px-4 py-3 rounded-lg border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#203b54] focus:border-transparent ${
-      formErrors[name] && formTouched[name]
-        ? 'border-red-400 bg-red-50'
-        : 'border-gray-300 bg-white hover:border-[#97a3b1]'
-    }`
+    premium
+      ? `w-full px-4 py-3 rounded-md border bg-white text-[#10202c] transition-colors focus:outline-none focus:ring-2 focus:ring-[#16324a]/20 focus:border-[#16324a] ${
+          formErrors[name] && formTouched[name]
+            ? 'border-red-400 bg-red-50'
+            : 'border-[#d7dee4] hover:border-[#9aabba]'
+        }`
+      : `w-full px-4 py-3 rounded-lg border-2 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#203b54] focus:border-transparent ${
+          formErrors[name] && formTouched[name]
+            ? 'border-red-400 bg-red-50'
+            : 'border-gray-300 bg-white hover:border-[#97a3b1]'
+        }`
 
   const fieldError = (name) =>
     formErrors[name] && formTouched[name] ? (
@@ -258,70 +269,49 @@ const RequestTicket = ({ variant = 'public' }) => {
     ) : null
 
   const label = (htmlFor, text, required) => (
-    <label htmlFor={htmlFor} className="block text-sm font-semibold text-[#203b54] mb-2">
+    <label htmlFor={htmlFor} className={premium ? 'block text-[13px] font-medium tracking-wide text-[#3d4c59] mb-2' : 'block text-sm font-semibold text-[#203b54] mb-2'}>
       {text} {required && <span className="text-red-500">*</span>}
     </label>
   )
 
-  return (
-    <div className="min-h-screen bg-white">
-      <Helmet>
-        <title>{formConfig.title}</title>
-        <meta name="description" content={formConfig.description} />
-        {formConfig.noIndex && <meta name="robots" content="noindex, nofollow" />}
-        <link rel="canonical" href={SITE_URL + formConfig.path} />
-        <meta property="og:title" content={formConfig.title} />
-        <meta property="og:url" content={SITE_URL + formConfig.path} />
-        <meta property="og:description" content={formConfig.description} />
-      </Helmet>
-      <Navbar />
-      <main>
-        <section className="py-16 bg-gradient-to-br from-[#203b54] via-[#2a4a6b] to-[#1a2f44] text-white relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 25% 25%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(255,255,255,0.1) 0%, transparent 50%)' }}></div>
-          </div>
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            {formConfig.logo && (
-              <img
-                src={formConfig.logo}
-                alt={formConfig.logoAlt}
-                className="mx-auto mb-6 h-10 md:h-12 w-auto"
-              />
-            )}
-            <h1 className="text-4xl md:text-5xl font-bold mb-5">{formConfig.heading}</h1>
-            <p className="text-xl text-white/90 leading-relaxed">
-              {formConfig.intro}{' '}
-              <a href={`mailto:${TICKETS_EMAIL}`} className="underline font-semibold hover:text-white">{TICKETS_EMAIL}</a>.
-            </p>
-          </div>
-        </section>
+  const helmet = (
+    <Helmet>
+      <title>{formConfig.title}</title>
+      <meta name="description" content={formConfig.description} />
+      {formConfig.noIndex && <meta name="robots" content="noindex, nofollow" />}
+      <link rel="canonical" href={SITE_URL + formConfig.path} />
+      <meta property="og:title" content={formConfig.title} />
+      <meta property="og:url" content={SITE_URL + formConfig.path} />
+      <meta property="og:description" content={formConfig.description} />
+    </Helmet>
+  )
 
-        <section className="py-16 bg-gradient-to-br from-[#f5f7f9] via-white to-[#f0f2f4]">
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-            {reference ? (
-              <div className="bg-green-50 border-2 border-green-200 rounded-xl p-8 text-center">
-                <i className="fas fa-check-circle text-5xl text-green-500 mb-4"></i>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Request received</h2>
-                {reference !== 'received' && reference !== 'PRA-RECEIVED' && (
-                  <p className="text-gray-700 mb-2">Reference <span className="font-semibold">{reference}</span></p>
-                )}
-                <p className="text-gray-600 mb-6">
-                  We sent a confirmation to your email and someone on our team will follow up soon. To add anything, write{' '}
-                  <a href={`mailto:${TICKETS_EMAIL}`} className="text-[#203b54] font-semibold underline">{TICKETS_EMAIL}</a>.
-                </p>
-                <button onClick={() => setReference('')} className="text-[#203b54] font-semibold hover:underline">
-                  Submit another request
-                </button>
-              </div>
-            ) : (
-              <form
-                noValidate
-                onSubmit={handleSubmit}
-                onFocus={() => {
-                  if (firstFocusRef.current == null) firstFocusRef.current = Date.now()
-                }}
-                className="bg-white rounded-xl shadow-lg p-8 border border-gray-100"
-              >
+  const successCard = (
+    <div className={premium ? 'bg-white border border-[#e4eaee] rounded-2xl p-10 text-center shadow-[0_24px_60px_rgba(16,32,44,0.08)]' : 'bg-green-50 border-2 border-green-200 rounded-xl p-8 text-center'}>
+      <i className={`fas fa-check-circle mb-4 ${premium ? 'text-4xl text-[#1f8a5b]' : 'text-5xl text-green-500'}`}></i>
+      <h2 className={premium ? 'text-2xl font-semibold tracking-tight text-[#10202c] mb-2' : 'text-2xl font-bold text-gray-900 mb-2'}>Request received</h2>
+      {reference !== 'received' && reference !== 'PRA-RECEIVED' && (
+        <p className="text-gray-700 mb-2">Reference <span className="font-semibold">{reference}</span></p>
+      )}
+      <p className="text-gray-600 mb-6">
+        We sent a confirmation to your email and someone on our team will follow up soon. To add anything, write{' '}
+        <a href={`mailto:${TICKETS_EMAIL}`} className="text-[#203b54] font-semibold underline">{TICKETS_EMAIL}</a>.
+      </p>
+      <button onClick={() => setReference('')} className={premium ? 'text-[#10202c] font-medium hover:underline underline-offset-4' : 'text-[#203b54] font-semibold hover:underline'}>
+        Submit another request
+      </button>
+    </div>
+  )
+
+  const requestForm = (
+    <form
+      noValidate
+      onSubmit={handleSubmit}
+      onFocus={() => {
+        if (firstFocusRef.current == null) firstFocusRef.current = Date.now()
+      }}
+      className={premium ? 'bg-white rounded-2xl p-6 sm:p-10 border border-[#e4eaee] shadow-[0_24px_60px_rgba(16,32,44,0.08)]' : 'bg-white rounded-xl shadow-lg p-8 border border-gray-100'}
+    >
                 <p className="absolute -left-[9999px] top-0 opacity-0 pointer-events-none" aria-hidden="true">
                   <label>Leave empty: <input name="website" type="text" tabIndex={-1} autoComplete="off" /></label>
                 </p>
@@ -355,16 +345,20 @@ const RequestTicket = ({ variant = 'public' }) => {
                 )}
 
                 <fieldset className="mb-6">
-                  <legend className="block text-sm font-semibold text-[#203b54] mb-2">
+                  <legend className={premium ? 'block text-[13px] font-medium tracking-wide text-[#3d4c59] mb-3' : 'block text-sm font-semibold text-[#203b54] mb-2'}>
                     Request type <span className="text-red-500">*</span>
                   </legend>
-                  <div className="grid sm:grid-cols-2 gap-2">
+                  <div className={premium ? 'grid sm:grid-cols-2 gap-2.5' : 'grid sm:grid-cols-2 gap-2'}>
                     {formConfig.requestTypes.map((type) => (
                       <label
                         key={type}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
-                          formData.requestType === type ? 'border-[#203b54] bg-[#f0f4f8]' : 'border-gray-200 hover:border-[#97a3b1]'
-                        }`}
+                        className={premium
+                          ? `flex items-center gap-3 px-4 py-3.5 rounded-md border cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#16324a]/20 ${
+                              formData.requestType === type ? 'border-[#16324a] bg-[#f7f9fb] shadow-[inset_3px_0_0_#F0411E]' : 'border-[#e4eaee] hover:border-[#9aabba]'
+                            }`
+                          : `flex items-center gap-3 px-4 py-3 rounded-lg border-2 cursor-pointer transition-colors ${
+                              formData.requestType === type ? 'border-[#203b54] bg-[#f0f4f8]' : 'border-gray-200 hover:border-[#97a3b1]'
+                            }`}
                       >
                         <input
                           type="radio"
@@ -375,9 +369,12 @@ const RequestTicket = ({ variant = 'public' }) => {
                             handleInputChange(e)
                             setFormTouched((prev) => ({ ...prev, requestType: true }))
                           }}
-                          className="accent-[#203b54]"
+                          className={premium ? 'sr-only' : 'accent-[#203b54]'}
                         />
-                        <span className="text-gray-800">{type}</span>
+                        {premium && (
+                          <span className={`h-3.5 w-3.5 flex-shrink-0 rounded-full border ${formData.requestType === type ? 'border-[#16324a] bg-[#16324a]' : 'border-[#c5d0d8] bg-white'}`} aria-hidden="true"></span>
+                        )}
+                        <span className={premium ? 'text-[15px] text-[#10202c]' : 'text-gray-800'}>{type}</span>
                       </label>
                     ))}
                   </div>
@@ -416,7 +413,7 @@ const RequestTicket = ({ variant = 'public' }) => {
                 </div>
 
                 <div className="mb-8">
-                  <span className="block text-sm font-semibold text-[#203b54] mb-2">Files</span>
+                  <span className={premium ? 'block text-[13px] font-medium tracking-wide text-[#3d4c59] mb-2' : 'block text-sm font-semibold text-[#203b54] mb-2'}>Files</span>
                   <div
                     role="button"
                     tabIndex={0}
@@ -437,12 +434,16 @@ const RequestTicket = ({ variant = 'public' }) => {
                       setDragging(false)
                       addFiles(e.dataTransfer.files)
                     }}
-                    className={`rounded-lg border-2 border-dashed px-6 py-8 text-center cursor-pointer transition-colors ${
-                      dragging ? 'border-[#203b54] bg-[#f0f4f8]' : 'border-gray-300 hover:border-[#97a3b1]'
-                    }`}
+                    className={premium
+                      ? `rounded-md border border-dashed px-6 py-8 text-center cursor-pointer transition-colors ${
+                          dragging ? 'border-[#16324a] bg-[#f7f9fb]' : 'border-[#cfd8df] hover:border-[#16324a]'
+                        }`
+                      : `rounded-lg border-2 border-dashed px-6 py-8 text-center cursor-pointer transition-colors ${
+                          dragging ? 'border-[#203b54] bg-[#f0f4f8]' : 'border-gray-300 hover:border-[#97a3b1]'
+                        }`}
                   >
-                    <i className="fas fa-cloud-upload-alt text-3xl text-[#203b54] mb-2"></i>
-                    <p className="text-gray-700 font-medium">Drag files here or click to browse</p>
+                    <i className={`fas fa-cloud-upload-alt mb-2 ${premium ? 'text-2xl text-[#16324a]' : 'text-3xl text-[#203b54]'}`}></i>
+                    <p className={premium ? 'text-[#10202c] font-medium' : 'text-gray-700 font-medium'}>Drag files here or click to browse</p>
                     <p className="text-xs text-gray-500 mt-1">Up to {MAX_FILES} files, 25 MB each. Images, PDF, Office, CSV, KML/KMZ, GeoJSON, GeoPackage, ZIP.</p>
                   </div>
                   <input
@@ -477,9 +478,13 @@ const RequestTicket = ({ variant = 'public' }) => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`w-full bg-[#203b54] text-white px-8 py-4 rounded-lg text-lg font-semibold transition-all shadow-lg hover:shadow-xl duration-300 flex items-center justify-center space-x-2 ${
-                    isSubmitting ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1a2f44]'
-                  }`}
+                  className={premium
+                    ? `w-full bg-[#10202c] text-white px-8 py-3.5 rounded-md text-[15px] font-medium tracking-wide transition-colors flex items-center justify-center space-x-2 ${
+                        isSubmitting ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1b3344]'
+                      }`
+                    : `w-full bg-[#203b54] text-white px-8 py-4 rounded-lg text-lg font-semibold transition-all shadow-lg hover:shadow-xl duration-300 flex items-center justify-center space-x-2 ${
+                        isSubmitting ? 'opacity-70 cursor-not-allowed' : 'hover:bg-[#1a2f44]'
+                      }`}
                 >
                   {isSubmitting ? (
                     <>
@@ -489,12 +494,87 @@ const RequestTicket = ({ variant = 'public' }) => {
                   ) : (
                     <>
                       <span>Submit request</span>
-                      <i className="fas fa-paper-plane"></i>
+                      {!premium && <i className="fas fa-paper-plane"></i>}
                     </>
                   )}
                 </button>
-              </form>
+    </form>
+  )
+
+  if (premium) {
+    return (
+      <div className="min-h-screen bg-[#f4f6f8] text-[#10202c]" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' }}>
+        {helmet}
+        <header className="sticky top-0 z-50 border-b border-white/10 bg-[#10202c]/95 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+            <img src={formConfig.logo} alt={formConfig.logoAlt} className="h-7 w-auto" />
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/55">{formConfig.eyebrow}</p>
+          </div>
+        </header>
+        <main>
+          <section className="relative overflow-hidden bg-[#10202c] text-white">
+            <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 80% 0%, rgba(240,65,30,0.18) 0%, transparent 36%), linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 40%)' }}></div>
+            <div className="relative z-10 mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 md:pb-20 md:pt-14 lg:px-8">
+              <h1 className="max-w-2xl text-4xl font-semibold tracking-tight md:text-5xl">{formConfig.heading}</h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/70 md:text-lg">{formConfig.intro}</p>
+            </div>
+          </section>
+          <section className="relative z-10 mx-auto -mt-8 max-w-6xl px-4 pb-16 sm:px-6 md:-mt-10 lg:px-8">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] lg:items-start">
+              <aside className="order-2 rounded-2xl border border-[#e4eaee] bg-white p-6 shadow-[0_24px_60px_rgba(16,32,44,0.06)] lg:order-1 lg:sticky lg:top-24">
+                <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#6b7c89]">How this works</p>
+                <ol className="mt-4 space-y-4 text-sm leading-relaxed text-[#3d4c59]">
+                  <li className="flex gap-3"><span className="mt-0.5 text-[11px] font-semibold tracking-wide text-[#F0411E]">01</span><span>Choose the request type that matches the work.</span></li>
+                  <li className="flex gap-3"><span className="mt-0.5 text-[11px] font-semibold tracking-wide text-[#F0411E]">02</span><span>Add timing, priority, and any files we should review.</span></li>
+                  <li className="flex gap-3"><span className="mt-0.5 text-[11px] font-semibold tracking-wide text-[#F0411E]">03</span><span>We confirm by email and follow up with next steps.</span></li>
+                </ol>
+                <div className="mt-6 border-t border-[#e4eaee] pt-5">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#6b7c89]">Direct email</p>
+                  <a href={`mailto:${TICKETS_EMAIL}`} className="mt-2 inline-block text-sm font-medium text-[#10202c] underline decoration-[#cfd8df] underline-offset-4 hover:decoration-[#10202c]">{TICKETS_EMAIL}</a>
+                </div>
+              </aside>
+              <div className="order-1 lg:order-2">{reference ? successCard : requestForm}</div>
+            </div>
+          </section>
+        </main>
+        <footer className="border-t border-[#e4eaee] bg-white">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-[#6b7c89] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <p>GIS support provided by Platte River Analytics</p>
+            <a href={`mailto:${TICKETS_EMAIL}`} className="text-[#10202c] hover:underline underline-offset-4">{TICKETS_EMAIL}</a>
+          </div>
+        </footer>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-white">
+      {helmet}
+      <Navbar />
+      <main>
+        <section className="py-16 bg-gradient-to-br from-[#203b54] via-[#2a4a6b] to-[#1a2f44] text-white relative overflow-hidden">
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 25% 25%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(255,255,255,0.1) 0%, transparent 50%)' }}></div>
+          </div>
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            {formConfig.logo && (
+              <img
+                src={formConfig.logo}
+                alt={formConfig.logoAlt}
+                className="mx-auto mb-6 h-10 md:h-12 w-auto"
+              />
             )}
+            <h1 className="text-4xl md:text-5xl font-bold mb-5">{formConfig.heading}</h1>
+            <p className="text-xl text-white/90 leading-relaxed">
+              {formConfig.intro} Prefer email? Send it to{' '}
+              <a href={`mailto:${TICKETS_EMAIL}`} className="underline font-semibold hover:text-white">{TICKETS_EMAIL}</a>.
+            </p>
+          </div>
+        </section>
+
+        <section className="py-16 bg-gradient-to-br from-[#f5f7f9] via-white to-[#f0f2f4]">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+            {reference ? successCard : requestForm}
           </div>
         </section>
       </main>
