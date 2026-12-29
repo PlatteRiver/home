@@ -61,6 +61,8 @@ const FORMS = {
     heading: 'Submit a GIS Request',
     intro: 'Tell us what you need and we\'ll confirm by email. Prefer email? Send it to',
     noIndex: false,
+    logo: '',
+    logoAlt: '',
   },
   quaise: {
     path: '/quaise',
@@ -73,6 +75,8 @@ const FORMS = {
     heading: 'Quaise Energy GIS Request',
     intro: 'Tell us what you need and we\'ll confirm by email. Prefer email? Send it to',
     noIndex: true,
+    logo: '/clients/quaise-logo-white.svg',
+    logoAlt: 'Quaise Energy',
   },
 }
 
@@ -277,6 +281,13 @@ const RequestTicket = ({ variant = 'public' }) => {
             <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 25% 25%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(255,255,255,0.1) 0%, transparent 50%)' }}></div>
           </div>
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            {formConfig.logo && (
+              <img
+                src={formConfig.logo}
+                alt={formConfig.logoAlt}
+                className="mx-auto mb-6 h-10 md:h-12 w-auto"
+              />
+            )}
             <h1 className="text-4xl md:text-5xl font-bold mb-5">{formConfig.heading}</h1>
             <p className="text-xl text-white/90 leading-relaxed">
               {formConfig.intro}{' '}
